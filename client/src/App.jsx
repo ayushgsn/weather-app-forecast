@@ -1,49 +1,51 @@
-import { Switch, Route } from "wouter";
-import { queryClient } from "./lib/queryClient";
-import { QueryClientProvider } from "@tanstack/react-query";
-import { Toaster } from "@/components/ui/toaster";
-import { TooltipProvider } from "@/components/ui/tooltip";
-import { ThemeProvider, useTheme } from "@/components/ThemeProvider";
-import Header from "@/components/Header";
-import Home from "@/pages/Home";
-import About from "@/pages/About";
-import Components from "@/pages/Components";
-import NotFound from "@/pages/not-found";
-
-function Router() {
-  return (
-    <Switch>
-      <Route path="/" component={Home} />
-      <Route path="/about" component={About} />
-      <Route path="/components" component={Components} />
-      <Route component={NotFound} />
-    </Switch>
-  );
-}
-
-function AppContent() {
-  const { theme, toggleTheme } = useTheme();
-
-  return (
-    <div className="min-h-screen bg-background text-foreground">
-      <Header onThemeToggle={toggleTheme} isDark={theme === "dark"} />
-      <main>
-        <Router />
-      </main>
-    </div>
-  );
-}
+import React, { useState } from "react";
 
 function App() {
+  const [city, setCity] = useState("");
+  const [weather, setWeather] = useState(null);
+  const [error, setError] = useState("");
+
+  const API_KEY = "dde872f47bd0588107c33ac606505898"; // ← Replace this with your OpenWeather API key
+
+  const fetchWeather = async () => {
+    try {
+      setError("");
+      const res = await fetch(
+        `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(
+          city
+        )}&appid=${API_KEY}&units=metric`
+      );
+      if (!res.ok) throw new Error("City not found");
+      const data = await res.json();
+      setWeather(data);
+    } catch (err) {
+      setError(err.message);
+      setWeather(null);
+    }
+  };
+
   return (
-    <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <ThemeProvider defaultTheme="light" storageKey="react-template-theme">
-          <AppContent />
-          <Toaster />
-        </ThemeProvider>
-      </TooltipProvider>
-    </QueryClientProvider>
+    <div style={{ textAlign: "center", marginTop: "50px", fontFamily: "Arial" }}>
+      <h1>Weather Forecast App</h1>
+      <input
+        type="text"
+        value={city}
+        onChange={(e) => setCity(e.target.value)}
+        placeholder="Enter city..."
+      />
+      <button onClick={fetchWeather}>Search</button>
+
+      {error && <p style={{ color: "red" }}>{error}</p>}
+
+      {weather && (
+        <div style={{ marginTop: "20px" }}>
+          <h2>{weather.name}</h2>
+          <p>🌡 Temp: {weather.main.temp} °C</p>
+          <p>☁ Condition: {weather.weather[0].description}</p>
+          <p>💨 Wind: {weather.wind.speed} m/s</p>
+        </div>
+      )}
+    </div>
   );
 }
 
